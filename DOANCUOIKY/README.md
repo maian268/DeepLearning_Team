@@ -1,3 +1,8 @@
+# An
+
+# Quyên
+
+# Tấn
 # Train
 
 ## 1. Giới thiệu
@@ -231,3 +236,5 @@ Thực thi các cell theo thứ tự để chương trình huấn luyện và đ
 - Xóa JSON là bước quan trọng để `run_experiment()` không tải kết quả cũ.
 - Xóa checkpoint để tránh nhầm lẫn giữa trọng số cũ và mới.
 - Không cần xóa cache dữ liệu chỉ để yêu cầu huấn luyện lại fold.
+
+  # Thanh
