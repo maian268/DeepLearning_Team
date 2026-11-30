@@ -1,8 +1,8 @@
-# An
+# 1. An
 
-# Quyên
+# 2. Quyên
 
-# Tấn
+# 3. Tấn
 ## Train
 
 ## 1. Giới thiệu
@@ -237,4 +237,4 @@ Thực thi các cell theo thứ tự để chương trình huấn luyện và đ
 - Xóa checkpoint để tránh nhầm lẫn giữa trọng số cũ và mới.
 - Không cần xóa cache dữ liệu chỉ để yêu cầu huấn luyện lại fold.
 
-  # Thanh
+  # 4. Thanh
