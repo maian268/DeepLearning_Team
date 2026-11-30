@@ -1,0 +1,11 @@
+﻿Lớp A (thật),Lớp B (đoán),Số lần nhầm,id_A,id_B
+helicopter,engine,8,40,44
+laughing,hen,7,26,6
+helicopter,airplane,7,40,47
+hen,laughing,6,6,26
+washing_machine,engine,6,35,44
+clapping,rain,5,22,10
+footsteps,fireworks,5,25,48
+cat,car_horn,4,5,43
+water_drops,clock_tick,4,15,38
+wind,thunderstorm,4,16,19
