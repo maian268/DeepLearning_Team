@@ -1,0 +1,42 @@
+{
+ "1": {
+  "gpu": "Tesla T4",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "python": "3.13.16",
+  "train_time_s": 71.3,
+  "finished_at": "Không ghi nhận - fold đã có kết quả từ trước"
+ },
+ "2": {
+  "gpu": "Tesla T4",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "python": "3.13.16",
+  "train_time_s": 70.3,
+  "finished_at": "Không ghi nhận - fold đã có kết quả từ trước"
+ },
+ "3": {
+  "gpu": "Tesla T4",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "python": "3.13.16",
+  "train_time_s": 70.7,
+  "finished_at": "Không ghi nhận - fold đã có kết quả từ trước"
+ },
+ "4": {
+  "gpu": "Tesla T4",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "python": "3.13.16",
+  "train_time_s": 61.6,
+  "finished_at": "Không ghi nhận - fold đã có kết quả từ trước"
+ },
+ "5": {
+  "gpu": "Tesla T4",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "python": "3.13.16",
+  "train_time_s": 70.0,
+  "finished_at": "Không ghi nhận - fold đã có kết quả từ trước"
+ }
+}

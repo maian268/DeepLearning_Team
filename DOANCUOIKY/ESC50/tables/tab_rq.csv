@@ -1,0 +1,6 @@
+﻿Câu hỏi,Cặp so sánh,Số fold chung,Chênh lệch TB (điểm %),Std chênh lệch,p-value
+"RQ1 (64 -> 128 bins, không SpecAug)",EXP3 so với EXP1,5,-3.96,1.51,0.004
+"RQ1 (64 -> 128 bins, có SpecAug)",EXP4 so với EXP2,5,-2.99,0.94,0.002
+"RQ2 (thêm SpecAug, 64 bins)",EXP2 so với EXP1,5,-0.75,2.03,0.455
+"RQ2 (thêm SpecAug, 128 bins)",EXP4 so với EXP3,5,0.22,2.09,0.827
+"RQ3 (CNN -> CRNN, 128 bins, có SpecAug)",EXP5 so với EXP4,5,-13.0,4.38,0.003

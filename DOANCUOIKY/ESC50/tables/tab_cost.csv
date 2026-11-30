@@ -1,0 +1,6 @@
+﻿EXP,Kiến trúc,Mel bins,Số tham số,Epoch tốt nhất (TB),"Thời gian train/fold (giây, TB)"
+EXP1,,,,51.4,
+EXP2,CNN,64.0,1185490.0,54.0,69.0
+EXP3,CNN,128.0,1185490.0,55.2,119.0
+EXP4,CNN,128.0,1185490.0,58.2,128.0
+EXP5,CRNN,128.0,1056594.0,36.4,91.0
