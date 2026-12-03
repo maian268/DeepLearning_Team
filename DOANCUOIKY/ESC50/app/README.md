@@ -1,84 +1,182 @@
 # 🎵 ESC-50 Audio Classification Web App
 
-Ứng dụng web tương tác xây dựng bằng **Streamlit** phục vụ bài toán phân loại **50 lớp âm thanh môi trường (ESC-50)** sử dụng các mô hình học sâu **CNN** và **CRNN**.
+Ứng dụng web tương tác được xây dựng bằng **Streamlit**, phục vụ bài toán phân loại **50 lớp âm thanh môi trường (ESC-50)** sử dụng các mô hình học sâu **CNN** và **CRNN**.
 
+Ứng dụng hỗ trợ nhập dữ liệu âm thanh, cấu hình mô hình, trực quan hóa tín hiệu, phân loại và quản lý lịch sử dự đoán.
+
+---
 
 ## ✨ Tính năng chính
 
-1. **Đa dạng nguồn nhập âm thanh (`.wav`)**
-   - **Tải tệp từ máy tính:** Hỗ trợ tệp định dạng `.wav` (khuyến nghị 5 giây, dung lượng tối đa **10 MB**).
-   - **Chọn tệp mẫu cố định:** Danh sách các tệp âm thanh `.wav` có sẵn trong thư mục `app/samples/` để kiểm thử nhanh.
-   - **Ghi âm trực tiếp từ Micro:** Thu âm trực tiếp trên trình duyệt và tự động nhận diện ngay sau khi dừng ghi.
+### 1. Nhập dữ liệu âm thanh
 
-2. **Kiểm tra dữ liệu đầu vào & Cảnh báo trực quan**
-   - Tự động kiểm tra định dạng tệp (`.wav`) và giới hạn dung lượng (`<= 10 MB`).
-   - Hiển thị thông báo cảnh báo bằng hình ảnh tương tác (cho phép bấm đóng hoặc chọn lại tệp trực tiếp) khi phát hiện tệp không hợp lệ.
+- **Tải tệp từ máy tính:** Hỗ trợ định dạng `.wav`, dung lượng tối đa **10 MB**.
+- **Chọn tệp mẫu:** Sử dụng các tệp âm thanh có sẵn trong thư mục `app/samples/`.
+- **Ghi âm trực tiếp:** Thu âm bằng Micro trên trình duyệt và tự động phân loại sau khi kết thúc ghi âm.
 
-3. **Cấu hình mô hình linh hoạt (Sidebar)**
-   - **Kiến trúc mô hình (`arch`):** Chuyển đổi giữa **CRNN** (*Convolutional Recurrent Neural Network*) và **CNN Baseline**.
-   - **Số dải tần Mel (`n_mels`):** Hỗ trợ **128** hoặc **64** Mel bins.
-   - **Tự động đồng bộ cấu hình từ Checkpoint:** Khi nhập đường dẫn tệp trọng số theo quy ước thí nghiệm (`exp1`–`exp6`), ứng dụng tự động nhận diện kiến trúc (`cnn`/`crnn`) và số dải Mel (`64`/`128`) tương ứng.
-   - **Ngưỡng cảnh báo tin cậy:** Thanh trượt điều chỉnh ngưỡng từ `10%` đến `80%` (mặc định `30%`); đưa ra cảnh báo nếu xác suất Top-1 thấp hơn ngưỡng.
-   - **Chế độ hỗ trợ người mù màu (Colorblind Mode):** Chuyển đổi bảng màu biểu đồ sang chuẩn khoa học **Cividis / Okabe-Ito** độ tương phản cao kèm họa tiết phân biệt cột Top-1.
+### 2. Kiểm tra dữ liệu đầu vào
 
-4. **Trực quan hóa tín hiệu & Kết quả suy luận**
-   - Trình phát âm thanh trực tiếp trên giao diện.
-   - Biểu đồ **Sóng âm (Waveform)** theo thời gian thực (tự động chuyển stereo về mono).
-   - Biểu đồ **Log-Mel Spectrogram** tương ứng với số dải Mel đã chọn.
-   - Hiển thị nhãn dự đoán **Top-1**, biểu đồ cột ngang và bảng xác suất chi tiết **Top-5**.
+- Tự động kiểm tra định dạng và dung lượng tệp.
+- Hiển thị hình ảnh cảnh báo tương tác khi dữ liệu không hợp lệ.
+- Cho phép đóng thông báo hoặc lựa chọn lại tệp âm thanh.
 
-5. **Lưu trữ & Xuất lịch sử phân loại**
-   - Tự động lưu lịch sử các lần dự đoán vào tệp `app/history.csv` (duy trì dữ liệu qua các phiên làm việc và chống ghi trùng khi tải lại trang).
-   - Hỗ trợ tải xuống báo cáo lịch sử định dạng `.CSV` (mã hóa `UTF-8-SIG` tương thích tốt với Excel) hoặc xóa toàn bộ lịch sử có hộp thoại xác nhận.
+### 3. Cấu hình mô hình
+
+- Lựa chọn kiến trúc **CNN Baseline** hoặc **CRNN**.
+- Hỗ trợ **64 hoặc 128 Mel bins**.
+- Tự động phát hiện và lọc các checkpoint phù hợp.
+- Ưu tiên checkpoint có Validation Accuracy cao nhất nếu có thông tin đánh giá.
+- Điều chỉnh ngưỡng cảnh báo độ tin cậy từ **10% đến 80%**, mặc định **30%**.
+
+### 4. Xử lý âm thanh
+
+Đối với bản ghi dài hơn 5 giây, ứng dụng hỗ trợ:
+
+- **Sliding Window:** Phân tích các đoạn 5 giây với bước dịch chuyển 2,5 giây, lựa chọn đoạn có xác suất Top-1 cao nhất.
+- **Manual Selection:** Cho phép người dùng lựa chọn thủ công đoạn âm thanh 5 giây cần phân loại.
+- Phát lại âm thanh gốc và đoạn được lựa chọn.
+- Hiển thị kết quả dự đoán theo từng cửa sổ thời gian.
+
+### 5. Trực quan hóa và hiển thị kết quả
+
+- Trình phát âm thanh trực tiếp.
+- Biểu đồ sóng âm **Waveform**.
+- Biểu đồ **Log-Mel Spectrogram**.
+- Nhãn dự đoán **Top-1** và độ tin cậy.
+- Biểu đồ cột ngang và bảng xác suất **Top-5**.
+- Cảnh báo khi độ tin cậy thấp hơn ngưỡng thiết lập.
+
+### 6. Hỗ trợ người mù màu (Colorblind Mode)
+
+- Sử dụng bảng màu **Cividis / Okabe-Ito**.
+- Tăng độ tương phản của biểu đồ.
+- Sử dụng họa tiết để phân biệt kết quả Top-1.
+
+### 7. Quản lý lịch sử phân loại
+
+- Tự động lưu kết quả vào `app/history.csv`.
+- Đồng bộ thời gian theo múi giờ Việt Nam (UTC+7).
+- Hạn chế ghi trùng khi giao diện được tải lại.
+- Xuất lịch sử dưới định dạng `.csv` với mã hóa `UTF-8-SIG`.
+- Hỗ trợ xóa lịch sử kèm xác nhận.
 
 ---
 
 ## 📁 Cấu trúc thư mục `app/`
 
 ```text
-ESC50/
-├── app/
-│   ├── Assets/
-│   │   ├── Thông báo sai định dạng.png
-│   │   └── Thông báo vượt giới hạn dung lượng tệp.png
-│   ├── samples/                # Thư mục chứa các tệp .wav mẫu để thử nghiệm
-│   ├── app.py                  # Mã nguồn chính của ứng dụng Streamlit
-│   ├── history.csv             # Tệp lưu lịch sử phân loại (tự động tạo khi chạy)
-│   └── README.md               # Tài liệu hướng dẫn sử dụng
-├── checkpoints/                # Thư mục chứa các tệp trọng số mô hình (.pt)
-└── src/
-    ├── data_lib.py             # Hàm tiền xử lý wav_to_logmel
-    └── infer.py                # Hàm suy luận predict()
+app/
+├── Assets/                       # Hình ảnh cảnh báo
+├── figures/                      # Hình ảnh minh họa
+├── samples/                      # Tệp âm thanh mẫu
+├── Âm thanh/                     # Tài nguyên âm thanh bổ sung
+├── app.py                        # Mã nguồn ứng dụng
+├── history.csv                   # Lịch sử phân loại
+├── Chạy trực tiếp trên colab.ipynb
+└── README.md                     # Hướng dẫn sử dụng
 ```
-🚀 Hướng dẫn cài đặt & Chạy ứng dụng
-1. Chuẩn bị môi trường
-Đảm bảo đã cài đặt Python (>= 3.9) và các thư viện cần thiết từ thư mục gốc DOANCUOIKY/ESC50:
 
-Bash
-pip install streamlit torch torchaudio numpy pandas matplotlib soundfile
-2. Chuẩn bị trọng số mô hình (Checkpoint)
-Do dung lượng lớn, các tệp trọng số huấn luyện được lưu trữ trên Google Drive chung của nhóm (thư mục checkpoints/). Tải các tệp .pt về và đặt đúng vào thư mục DOANCUOIKY/ESC50/checkpoints/, ví dụ:
+---
 
-checkpoints/exp5_fold1.pt (CRNN, 128 Mel bins — mặc định)
+## 🛠️ Công nghệ sử dụng
 
-checkpoints/exp4_fold1.pt (CNN, 128 Mel bins)
+- **Python:** Ngôn ngữ lập trình.
+- **Streamlit:** Xây dựng giao diện web.
+- **PyTorch, TorchAudio:** Xử lý âm thanh và suy luận mô hình.
+- **NumPy, Pandas:** Xử lý và quản lý dữ liệu.
+- **Matplotlib:** Trực quan hóa tín hiệu và kết quả.
+- **Google Colab:** Hỗ trợ triển khai ứng dụng trực tuyến.
 
-checkpoints/exp2_fold1.pt (CNN, 64 Mel bins)
+---
 
-Lưu ý: Nếu chưa có tệp .pt trong thư mục checkpoints/, ứng dụng sẽ tự động chuyển sang chế độ chạy thử giao diện (Dummy mode) để kiểm tra luồng hiển thị.
+## 🚀 Hướng dẫn cài đặt và chạy ứng dụng
 
-3. Khởi chạy Streamlit
-Mở Terminal tại thư mục DOANCUOIKY/ESC50 và chạy lệnh:
+### 1. Cài đặt thư viện
 
-Bash
-streamlit run app/app.py
-Sau khi khởi chạy thành công, truy cập địa chỉ hiển thị trên terminal (thường là http://localhost:8501) để sử dụng ứng dụng.
+Yêu cầu Python 3.9 trở lên.
 
-🖼️ Minh họa giao diện hoạt động
+Mở Terminal tại thư mục gốc của dự án và chạy:
 
-<img width="1343" height="1417" alt="image" src="https://github.com/user-attachments/assets/6e018d32-a6ce-40d8-9538-fcd040de80fd" />
+```bash
+pip install streamlit torch torchaudio numpy pandas matplotlib soundfile tzdata
+```
 
+### 2. Chuẩn bị Checkpoint
 
-📜 Lưu ý bản quyền dữ liệu (CC BY-NC)Bộ dữ liệu ESC-50 (Environmental Sound Classification, Piczak 2015) được phát hành theo giấy phép Creative Commons Attribution-NonCommercial 3.0 / 4.0 (CC BY-NC).
+Tải các tệp trọng số `.pt` từ Google Drive chung của nhóm và đặt vào thư mục `checkpoints/` của dự án.
 
-Toàn bộ mã nguồn, trọng số mô hình (.pt) và các tệp âm thanh mẫu trong app/samples/ chỉ phục vụ mục đích học tập, nghiên cứu khoa học và minh họa đồ án, nghiêm cấm mọi hành vi sử dụng cho mục đích thương mại.
+Ví dụ:
+
+```text
+checkpoints/
+├── exp2_fold1.pt
+├── exp4_fold1.pt
+├── exp5_fold1.pt
+└── ...
+```
+
+Ứng dụng tự động phát hiện và lựa chọn checkpoint phù hợp với cấu hình mô hình.
+
+**Lưu ý:** Nếu chưa có checkpoint hoặc module suy luận cần thiết, ứng dụng có thể hoạt động ở chế độ giả lập (Dummy Mode) để kiểm thử giao diện. Kết quả giả lập không phải kết quả phân loại thực tế.
+
+### 3. Chạy trên máy tính
+
+Tại thư mục gốc của dự án, thực hiện:
+
+```bash
+python -m streamlit run app/app.py
+```
+
+Truy cập giao diện tại:
+
+http://localhost:8501
+
+### 4. Chạy trên Google Colab
+
+Mở notebook:
+
+`app/Chạy trực tiếp trên colab.ipynb`
+
+- Kết nối Google Drive.
+- Kiểm tra đường dẫn thư mục dự án.
+- Cài đặt các thư viện cần thiết.
+- Kiểm tra các cell cập nhật mã nguồn trước khi thực thi.
+- Khởi chạy Streamlit và truy cập đường dẫn được cung cấp.
+
+---
+
+## 📖 Hướng dẫn sử dụng
+
+1. Lựa chọn kiến trúc mô hình, Mel bins và checkpoint.
+2. Tải tệp âm thanh, chọn tệp mẫu hoặc ghi âm trực tiếp.
+3. Lựa chọn phương pháp xử lý nếu âm thanh có thời lượng dài.
+4. Quan sát Waveform và Log-Mel Spectrogram.
+5. Xem kết quả phân loại Top-1, Top-5 và độ tin cậy.
+6. Xem hoặc tải xuống lịch sử phân loại.
+
+---
+
+## 🖼️ Minh họa giao diện
+
+![Giao diện ứng dụng](figures/esc50_giao_dien.png)
+
+---
+
+## ⚠️ Lưu ý
+
+- Ứng dụng chỉ hỗ trợ đầu vào định dạng `.wav`, tối đa 10 MB.
+- Kết quả phân loại phụ thuộc vào chất lượng âm thanh và checkpoint.
+- Xác suất dự đoán không đồng nghĩa với độ chính xác thực tế.
+- Cần đầy đủ các module trong `src/` và checkpoint để thực hiện suy luận thực tế.
+
+---
+
+## 📜 Bản quyền dữ liệu
+
+Ứng dụng được phát triển phục vụ mục đích học tập, nghiên cứu và minh họa đồ án.
+
+Bộ dữ liệu **ESC-50 (Environmental Sound Classification)** được giới thiệu bởi Karol J. Piczak (2015).
+
+Nguồn dữ liệu: https://github.com/karolpiczak/ESC-50
+
+Việc sử dụng và phân phối dữ liệu âm thanh cần tuân thủ giấy phép của bộ dữ liệu gốc và các tài nguyên liên quan.
