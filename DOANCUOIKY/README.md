@@ -344,3 +344,59 @@ Thực thi các cell theo thứ tự để chương trình huấn luyện và đ
 - Không cần xóa cache dữ liệu chỉ để yêu cầu huấn luyện lại fold.
 
   # 4. Thanh
+
+## CRNN, Suy luận & Ứng dụng Demo
+
+Dự án phân loại 50 lớp âm thanh môi trường ESC-50 — phần việc của **Thanh (SV4)** phụ trách kiến trúc **CRNN**, đăng ký mô hình, mô-đun suy luận, chạy thực nghiệm được phân công, ứng dụng web demo Streamlit, trực quan hóa / Grad-CAM, nội dung báo cáo và slide liên quan.
+
+## 4.1. Kiến trúc mô hình CRNN & Đăng ký kiến trúc
+
+### 4.1.1. Tổng quan kiến trúc CRNN
+- Mã nguồn mô hình: `src/models_crnn.py` (lớp `CRNN`) và đăng ký vào hàm khởi tạo chung `build_model(arch, n_mels)` trong `src/models/__init__.py`.
+- Kết hợp trích xuất đặc trưng không gian–tần số bằng 3 khối tích chập đầu giống CNN với mô hình hóa chuỗi theo trục thời gian bằng `BiGRU` hai chiều.
+- Tổng số tham số khoảng **1,06 triệu** (tương đương quy mô CNN để đối chiếu công bằng trên cùng cấu hình huấn luyện).
+
+### 4.1.2. Chi tiết luồng dữ liệu qua các tầng
+- **Đầu vào:** Tensor đặc trưng Log-Mel dạng `[B, 1, n_mels, 216]`, trong đó `n_mels` là `128` hoặc `64` và số khung thời gian là `216` (tương ứng âm thanh 5 giây, `22.050 Hz`, `n_fft=1024`, `hop_length=512`, `log(mel + 1e-6)`).
+- **Khối 1 – Khối 3 (như CNN):** Mỗi khối gồm 2 lần `[Conv3x3 (padding=1, bias=False) -> BatchNorm -> ReLU]` theo sau bởi `MaxPool2x2`, với số kênh lần lượt `1 -> 32 -> 64 -> 128`. Với đầu vào `128` Mel bins (`[B, 1, 128, 216]`), kích thước đầu ra sau Khối 3 là `[B, 128, 16, 27]` (với `64` bins là `[B, 128, 8, 27]`).
+- **Gộp trục & Chiếu đặc trưng:** Hoán vị và gộp kênh cùng chiều tần số về `[B, 27, 128 * n_freq]` (`[B, 27, 2048]` với `128` bins; `[B, 27, 1024]` với `64` bins), đi qua `Linear -> 128`, `ReLU` và `Dropout(p=0.3)`.
+- **Mô hình chuỗi BiGRU:** `nn.GRU` với `hidden_size=128`, `num_layers=2`, `bidirectional=True`, `dropout=0.3`, `batch_first=True`, cho đầu ra `[B, 27, 256]`.
+- **Gộp thời gian & Phân loại:** Lấy trung bình theo chiều thời gian (`27`) thu được `[B, 256]`, qua `Dropout(p=0.3)` và `Linear(256 -> 50)` xuất logits cho 50 lớp ESC-50.
+
+## 4.2. Thực nghiệm đã chạy (`EXP4` & `EXP5` fold 5)
+
+Thực hiện huấn luyện thông qua `notebooks/02_train.ipynb` theo cấu hình chung của nhóm (`CFG` trong `configs/base.yaml`: `seed=42`, `batch_size=32`, `max_epochs=60`, `Adam` với `lr=1e-3` và `weight_decay=1e-4`, `ReduceLROnPlateau` với `factor=0.5`, `patience=4`, `min_lr=1e-5`, `early_stop_patience=10` theo `val_loss`, `grad_clip=5.0`, `dropout=0.3`, `label_smoothing=0.0`, `amp=true`):
+
+| *EXP_ID* | *Architecture* | *Mel bins* | *SpecAugment* | *Phạm vi chạy của Thanh* |
+| ----- | ----- | ----- | ----- | ----- |
+| 4 | CNN | 128 | Yes | Đủ 5 fold (`exp4_fold{1..5}.json` và checkpoint tương ứng) |
+| 5 | CRNN | 128 | Yes | Fold 5 (`exp5_fold5.json` và `exp5_fold5.pt`), phối hợp cùng các fold còn lại của nhóm |
+
+### Quy ước tệp kết quả và checkpoint
+- Tệp kết quả: `results/exp{EXP_ID}_fold{FOLD}.json` chứa các chỉ số đánh giá, `history` từng epoch, nhãn thật, nhãn dự đoán, xác suất, thời gian huấn luyện và cấu hình thực nghiệm.
+- Tệp checkpoint: `checkpoints/exp{EXP_ID}_fold{FOLD}.pt` chứa `state_dict`, `arch`, `n_mels`, `mean`, `std`, `classes` và `config`.
+
+## 4.3. Mô-đun Suy luận (`src/infer.py`) & Ứng dụng Demo (`app/app.py`)
+
+### 4.3.1. Suy luận với `src/infer.py`
+- Cung cấp hàm `predict()` để tải checkpoint `.pt`, tự động khôi phục kiến trúc (`arch`), số dải Mel (`n_mels`), tham số chuẩn hóa (`mean`, `std`) và danh sách lớp (`classes`).
+- Chuyển đổi âm thanh đầu vào về mono, `22.050 Hz`, độ dài 5 giây (`110.250` mẫu), tính Log-Mel theo thông số chuẩn (`n_fft=1024`, `win_length=1024`, `hop_length=512`, `f_min=0`, `f_max=11025`, `log(mel + 1e-6)`), chuẩn hóa bằng `mean`/`std` đã lưu và trả về nhãn dự đoán kèm phân phối xác suất.
+
+### 4.3.2. Tính năng giao diện Web Streamlit (`app/app.py`)
+- **Cấu hình mô hình & checkpoint (Sidebar):**
+  - Chọn kiến trúc (`crnn` hoặc `cnn`) và số dải Mel (`128` hoặc `64`).
+  - Điều chỉnh ngưỡng cảnh báo độ tin cậy thấp (`threshold_input`, khoảng `0.10` – `0.80`, mặc định `0.30` / **30%**).
+  - Tự động quét các file `.pt` trong `checkpoints/`, ưu tiên xếp hạng theo điểm đánh giá từ `results/*.json` hoặc metadata checkpoint, lọc đúng theo `(arch, n_mels)` đang chọn và tự động chọn checkpoint tốt nhất lên đầu (hoặc chuyển sang chế độ giả lập nếu chưa có file `.pt`).
+  - Hỗ trợ **Chế độ hỗ trợ người mù màu** (`colorblind_mode`) sử dụng bảng màu `cividis` và tông màu tương phản cao Okabe-Ito kèm hatch `//` cho cột Top-1.
+- **Nguồn âm thanh & Xử lý đầu vào:**
+  - Hỗ trợ 3 nguồn: tải tệp `.wav` từ máy (giới hạn tối đa **10 MB**), chọn tệp mẫu có sẵn trong `app/samples/`, hoặc ghi âm trực tiếp qua micro (`mic_record_HHMMSS.wav` theo múi giờ Việt Nam `Asia/Ho_Chi_Minh`).
+  - Kiểm tra sai định dạng hoặc vượt quá 10 MB và hiển thị thông báo/ảnh hướng dẫn chọn lại tệp.
+  - Với tệp âm thanh dài hơn `5.05s`: hỗ trợ **Sliding Window 5s** (bước nhảy `2.5s`, tự chọn cửa sổ có xác suất Top-1 cao nhất và hiển thị bảng tổng hợp từng khung) hoặc **chọn thủ công điểm bắt đầu khung 5.0s** bằng thanh trượt (bước `0.1s`).
+- **Trực quan hóa & Lịch sử phân loại:**
+  - Hiển thị trình phát âm thanh, biểu đồ **Waveform**, biểu đồ **Log-Mel Spectrogram**, thẻ chỉ số Top-1 + độ tin cậy `%`, cảnh báo nếu dưới ngưỡng, biểu đồ cột ngang **Top-5 Xác suất cao nhất** và bảng số liệu Top-5.
+  - Ghi nhận lịch sử phân loại vào `app/history.csv` (theo giờ Việt Nam `Asia/Ho_Chi_Minh`), cho phép tải file `.csv` và có bước xác nhận trước khi xóa lịch sử.
+
+### 4.3.3. Cách chạy ứng dụng Demo
+- **Chạy trực tiếp trên máy / local:**
+  ```bash
+  streamlit run app/app.py
