@@ -1,4 +1,84 @@
-# 1. An
+# 1. An – Đánh giá mô hình, tổng hợp kết quả và phân tích lỗi
+
+## 1.1. Mô-đun đánh giá (`src/eval_lib.py`)
+
+Mô-đun `eval_lib.py` đảm nhiệm việc đọc kết quả huấn luyện từ các tệp JSON, tính toán các chỉ số đánh giá và tổng hợp kết quả giữa các thực nghiệm.
+
+Các chức năng chính:
+
+- **Đọc kết quả:** `load_fold()`, `load_exp()` đọc kết quả của từng fold và từng thực nghiệm.
+- **Kiểm tra dữ liệu:** `availability_table()` kiểm tra tình trạng đầy đủ của các fold; `check_consistency()` đối chiếu Accuracy và Macro-F1 được lưu với giá trị tính toán lại.
+- **Tính toán độ đo:** `compute_metrics()` tính Accuracy và Macro-F1 cho 50 lớp.
+- **Tổng hợp kết quả:** `summarize()` tổng hợp giá trị trung bình và độ lệch chuẩn qua các fold.
+- **Ma trận nhầm lẫn:** `confusion_pooled()` tạo Confusion Matrix 50 × 50 từ kết quả gộp.
+- **Đánh giá theo lớp:** `per_class_f1()`, `per_class_acc()` tính F1-score và Accuracy theo từng lớp.
+- **So sánh thống kê:** `paired_test()`, `rq_table()` thực hiện kiểm định t-test cặp theo fold để so sánh các cấu hình thực nghiệm.
+- **Phân tích khoảng cách huấn luyện:** `gap_table()` thống kê chênh lệch Accuracy giữa tập train và validation.
+- **Phân tích chi phí:** `cost_table()` tổng hợp số lượng tham số, epoch tốt nhất và thời gian huấn luyện.
+- **Phân tích lỗi:** `top_confused_pairs()`, `find_error_examples()`, `most_confident_errors()` xác định các cặp lớp thường bị nhầm và trích xuất những mẫu dự đoán sai để kiểm tra.
+
+## 1.2. Quy ước tổng hợp và so sánh thực nghiệm
+
+Kết quả được tổng hợp theo 5 fold, sử dụng hai chỉ số chính:
+
+- **Accuracy:** Tỷ lệ dự đoán chính xác trên tổng số mẫu.
+- **Macro-F1:** Trung bình F1-score của 50 lớp, mỗi lớp có trọng số như nhau.
+
+Các giá trị trong bảng tổng hợp được biểu diễn theo phần trăm dưới dạng mean ± std, trong đó độ lệch chuẩn sử dụng `ddof=1`.
+
+Các cặp thực nghiệm được thiết lập để trả lời ba câu hỏi nghiên cứu:
+
+| Câu hỏi | Cặp thực nghiệm | Nội dung so sánh |
+|---|---|---|
+| RQ1 | EXP1 – EXP3 | 64 và 128 Mel bins, không SpecAugment |
+| RQ1 | EXP2 – EXP4 | 64 và 128 Mel bins, có SpecAugment |
+| RQ2 | EXP1 – EXP2 | Có và không SpecAugment, 64 Mel bins |
+| RQ2 | EXP3 – EXP4 | Có và không SpecAugment, 128 Mel bins |
+| RQ3 | EXP4 – EXP5 | CNN và CRNN, 128 Mel bins, có SpecAugment |
+
+Kiểm định t-test cặp được thực hiện trên các fold tương ứng nhằm đánh giá mức độ khác biệt giữa hai cấu hình. Kết quả được xem xét cùng chênh lệch trung bình và độ biến thiên giữa các fold trước khi đưa ra nhận xét.
+
+## 1.3. Phân tích lỗi và trực quan hóa
+
+Từ kết quả dự đoán của mô hình, phần phân tích tập trung vào:
+
+- Confusion Matrix tổng hợp qua 5 fold.
+- F1-score theo từng lớp và theo 5 nhóm âm thanh ESC-50.
+- Các cặp lớp có tần suất nhầm lẫn cao.
+- Những mẫu mô hình dự đoán sai với độ tin cậy cao.
+- Đối chiếu một số trường hợp dự đoán với kết quả người nghe.
+
+Các kết quả được sử dụng để xây dựng bảng thống kê và hình ảnh phục vụ báo cáo, bao gồm Confusion Matrix, biểu đồ F1-score theo lớp, biểu đồ theo nhóm âm thanh và các ví dụ phân tích lỗi.
+
+## 1.4. Kiểm thử mô-đun (`tests/test_eval.py`)
+
+Xây dựng kiểm thử đơn vị cho `eval_lib.py` bằng dữ liệu giả nhằm kiểm tra tính đúng đắn của quy trình đánh giá mà không phụ thuộc vào quá trình huấn luyện mô hình.
+
+Các nội dung kiểm thử:
+
+- Kiểm tra đọc kết quả của các fold.
+- Đối chiếu tính nhất quán giữa Accuracy, Macro-F1 và kết quả lưu trong JSON.
+- Kiểm tra kích thước và kết quả chuẩn hóa của Confusion Matrix.
+- Kiểm tra tổng hợp kết quả qua 5 fold.
+- Kiểm tra bảng so sánh các cặp thực nghiệm.
+- Kiểm tra khả năng phát hiện những fold còn thiếu.
+
+**Cách chạy kiểm thử:**
+
+Tại thư mục gốc repository:
+
+```bash
+python -m pytest DOANCUOIKY/ESC50/tests/test_eval.py -v
+```
+
+Lưu ý: Dữ liệu giả chỉ phục vụ kiểm thử chức năng, không được sử dụng thay thế kết quả thực nghiệm trong báo cáo.
+
+## 1.5. Các nội dung báo cáo phụ trách
+
+- Xây dựng phần Abstract và các nội dung đầu báo cáo.
+- Phụ trách các nội dung Chương 1, mục 2.6, Chương 5, Chương 6 và mục 8.1.
+- Tổng hợp tài liệu tham khảo, phụ lục và chuẩn hóa báo cáo cuối kỳ.
+- Quản lý repository GitHub, phối hợp tích hợp mã nguồn và kết quả thực nghiệm của các thành viên.
 
 # 2. Quyên - Phân loại Âm thanh Môi trường — Bộ dữ liệu ESC-50
 Dự án áp dụng các mô hình học sâu để phân loại 50 lớp âm thanh môi trường trên bộ dữ liệu ESC-50 (Piczak, 2015).
